@@ -64,7 +64,7 @@ export default function AdminSidebar({
 
   const kilasBalikNavLinks = [
     { name: "Upload Kilas Balik", href: "/admin/kilas-balik", icon: ImageIcon },
-    { name: "Lihat Album Kilas Balik", href: "/galeri", icon: Library },
+    { name: "Lihat Kilas Balik PHBI", href: "/galeri", icon: Library },
   ];
 
   const navLinks = isMajelisRole

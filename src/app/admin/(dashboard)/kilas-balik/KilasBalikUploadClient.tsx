@@ -161,7 +161,7 @@ export default function KilasBalikUploadClient({ initialPhotos }: { initialPhoto
       <div className="bg-gradient-to-br from-emerald-800 via-emerald-900 to-teal-950 rounded-3xl p-6 sm:p-8 text-white shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-6">
         <div className="space-y-2 max-w-2xl">
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-emerald-200 text-xs font-medium backdrop-blur-sm">
-            📸 Portal Album Kilas Balik
+            📸 Portal Kilas Balik PHBI
           </span>
           <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">
             Assalamu&apos;alaikum, Pengurus Kilas Balik!
@@ -285,10 +285,10 @@ export default function KilasBalikUploadClient({ initialPhotos }: { initialPhoto
       <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-gray-100 space-y-6">
         <h3 className="text-lg font-bold text-gray-900 flex items-center gap-2">
           <ImageIcon className="w-5 h-5 text-emerald-600" />
-          Album Kilas Balik ({photos.length} Foto)
+          Kilas Balik PHBI ({photos.length} Foto)
         </h3>
         {photos.length === 0 ? (
-          <p className="text-sm text-gray-500 italic">Belum ada foto di Album Kilas Balik.</p>
+          <p className="text-sm text-gray-500 italic">Belum ada foto di Kilas Balik PHBI.</p>
         ) : (
           <div className="space-y-6">
             {Object.entries(groupedPhotos).map(([title, groupPhotos]) => (

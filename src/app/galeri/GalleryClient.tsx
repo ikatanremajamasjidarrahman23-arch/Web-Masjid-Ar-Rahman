@@ -53,7 +53,7 @@ export default function GalleryClient({ initialItems }: { initialItems: GalleryI
     },
     {
       id: "Kilas Balik",
-      label: "Album Kilas Balik",
+      label: "Kilas Balik PHBI",
       count: initialItems.filter(i => i.category === "Kilas Balik").length,
     },
   ];
