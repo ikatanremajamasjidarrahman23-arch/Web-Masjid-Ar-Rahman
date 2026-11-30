@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import {
   Plus,
   Trash2,
@@ -41,7 +42,6 @@ export default function GalleryDashboardClient({
   initialGalleries: Gallery[];
 }) {
   const [galleries, setGalleries] = useState<Gallery[]>(initialGalleries);
-  const [isModalOpen, setIsModalOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<{
     current: number;
@@ -53,7 +53,7 @@ export default function GalleryDashboardClient({
   const [newTitle, setNewTitle] = useState("");
   const [savingGroup, setSavingGroup] = useState(false);
 
-  // Form State
+  // Form State (inline form ala portal PHBI)
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState("Kegiatan Masjid");
   const [imagePosition, setImagePosition] = useState("center");
@@ -135,7 +135,6 @@ export default function GalleryDashboardClient({
         setGalleries((prev) => [...res.data.data, ...prev]);
       }
 
-      setIsModalOpen(false);
       setTitle("");
       setCategory("Kegiatan Masjid");
       setImagePosition("center");
@@ -224,24 +223,171 @@ export default function GalleryDashboardClient({
 
   return (
     <div className="space-y-6">
-      {/* Header Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-gray-100 shadow-xs">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">
-            Manajemen Dokumentasi Kegiatan
-          </h1>
-          <p className="text-sm text-gray-500">
-            Kelola dokumentasi foto kegiatan masjid dan perayaan PHBI. Foto
-            dikelompokkan rapi berdasarkan judul kegiatan.
+      {/* Page Title */}
+      <div>
+        <h1 className="text-2xl font-bold text-gray-900">
+          Dokumentasi Kegiatan
+        </h1>
+        <p className="text-sm text-gray-500">
+          Kelola dokumentasi kegiatan masjid dan unggah banyak foto sekaligus
+          secara rapi.
+        </p>
+      </div>
+
+      {/* Portal Banner ala PHBI */}
+      <div className="bg-emerald-900 text-white rounded-3xl p-6 sm:p-8 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+        <div className="space-y-2">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-800/90 text-emerald-100 border border-emerald-700">
+            📸 Portal Dokumentasi Kegiatan
+          </span>
+          <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+            Kelola Dokumentasi Masjid
+          </h2>
+          <p className="text-sm text-emerald-100/90 max-w-2xl">
+            Unggah banyak foto kegiatan sekaligus. Semua foto akan dikelompokkan
+            rapi berdasarkan judul kegiatan dan langsung tayang di halaman
+            Dokumentasi Kegiatan.
           </p>
         </div>
-        <button
-          onClick={() => setIsModalOpen(true)}
-          className="flex items-center justify-center gap-2 px-5 py-2.5 bg-primary-600 hover:bg-primary-700 text-white rounded-xl font-bold text-sm shadow-sm transition-colors cursor-pointer shrink-0"
+
+        <Link
+          href="/galeri"
+          target="_blank"
+          className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-sm rounded-xl shadow-sm transition-colors shrink-0"
         >
-          <Plus className="w-4 h-4" />
-          <span>Upload Foto (Sekaligus)</span>
-        </button>
+          <span>Lihat Halaman di Web</span>
+          <ExternalLink className="w-4 h-4" />
+        </Link>
+      </div>
+
+      {/* Form Inline Tambah Dokumentasi Baru ala PHBI */}
+      <div className="bg-white rounded-2xl border border-gray-100 shadow-xs p-6">
+        <h3 className="text-base font-bold text-gray-900 flex items-center gap-2 mb-5">
+          <Plus className="w-4 h-4 text-emerald-700" />
+          <span>Tambah Dokumentasi Kegiatan Baru</span>
+        </h3>
+
+        <form onSubmit={handleCreate} className="space-y-4">
+          {/* Judul Kegiatan */}
+          <div>
+            <label className="block text-xs font-bold text-gray-700 mb-1.5">
+              Judul Kegiatan / Acara *
+            </label>
+            <input
+              type="text"
+              required
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Contoh: Kerja Bakti Persiapan Ramadhan 1447 H"
+              className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-emerald-600 outline-none"
+            />
+          </div>
+
+          {/* Kategori & Posisi Potongan */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-bold text-gray-700 mb-1.5">
+                Kategori Kegiatan *
+              </label>
+              <select
+                required
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-emerald-600 outline-none bg-white"
+              >
+                <option value="Kegiatan Masjid">Kegiatan Masjid</option>
+                <option value="PHBI">PHBI (Peringatan Hari Besar Islam)</option>
+                <option value="Kajian & Edukasi">Kajian &amp; Edukasi</option>
+                <option value="Ibadah">Ibadah</option>
+                <option value="Kegiatan Sosial">Kegiatan Sosial</option>
+                <option value="Lainnya">Lainnya</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-gray-700 mb-1.5">
+                Link Album Eksternal / Google Drive (Opsional)
+              </label>
+              <input
+                type="url"
+                value={linkGdrive}
+                onChange={(e) => setLinkGdrive(e.target.value)}
+                placeholder="https://drive.google.com/..."
+                className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-emerald-600 outline-none"
+              />
+            </div>
+          </div>
+
+          {/* Fokus Potongan & File Upload */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-xs font-bold text-gray-700 mb-1.5">
+                Fokus Potongan Foto
+              </label>
+              <select
+                value={imagePosition}
+                onChange={(e) => setImagePosition(e.target.value)}
+                className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-emerald-600 outline-none bg-white"
+              >
+                <option value="center">Tengah (Rekomendasi)</option>
+                <option value="top">Atas (Fokus Wajah)</option>
+                <option value="bottom">Bawah</option>
+              </select>
+            </div>
+
+            <div className="md:col-span-2">
+              <label className="block text-xs font-bold text-gray-700 mb-1.5">
+                Upload Foto Dokumentasi (Bisa Banyak Sekaligus) *
+              </label>
+              <div className="border border-gray-300 rounded-xl px-3.5 py-2 bg-white flex items-center justify-between gap-3">
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  required
+                  onChange={(e) => {
+                    if (e.target.files) {
+                      setFiles(Array.from(e.target.files));
+                    }
+                  }}
+                  className="w-full text-xs text-gray-600 file:mr-3 file:py-1.5 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 cursor-pointer"
+                />
+                {files.length > 0 && (
+                  <span className="text-xs font-bold text-emerald-700 shrink-0">
+                    {files.length} foto
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Progress Indicator */}
+          {loading && uploadProgress && (
+            <div className="bg-emerald-50 p-3.5 rounded-xl border border-emerald-200 text-xs text-emerald-800 flex items-center gap-2">
+              <div className="w-4 h-4 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin shrink-0" />
+              <span>
+                Mengompres &amp; mengunggah foto ke-{uploadProgress.current}{" "}
+                dari {uploadProgress.total}...
+              </span>
+            </div>
+          )}
+
+          {/* Submit Button Full Width */}
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full flex items-center justify-center gap-2 py-3 px-5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold shadow-xs transition-colors disabled:opacity-50 cursor-pointer"
+          >
+            <UploadCloud className="w-4 h-4" />
+            <span>
+              {loading
+                ? "Sedang Mengunggah..."
+                : `Simpan Dokumentasi ${
+                    files.length > 1 ? `(${files.length} Foto)` : ""
+                  }`}
+            </span>
+          </button>
+        </form>
       </div>
 
       {/* Daftar Grup Kegiatan */}
@@ -252,8 +398,7 @@ export default function GalleryDashboardClient({
             Belum Ada Dokumentasi Kegiatan
           </h3>
           <p className="text-sm text-gray-500">
-            Klik tombol &ldquo;Upload Foto (Sekaligus)&rdquo; untuk menambahkan
-            dokumentasi kegiatan pertama.
+            Gunakan form di atas untuk mengunggah dokumentasi kegiatan pertama.
           </p>
         </div>
       ) : (
@@ -275,7 +420,7 @@ export default function GalleryDashboardClient({
                           type="text"
                           value={newTitle}
                           onChange={(e) => setNewTitle(e.target.value)}
-                          className="flex-1 px-3 py-1.5 border border-primary-300 rounded-lg text-sm font-bold focus:ring-2 focus:ring-primary-500 outline-none"
+                          className="flex-1 px-3 py-1.5 border border-emerald-300 rounded-lg text-sm font-bold focus:ring-2 focus:ring-emerald-500 outline-none"
                           autoFocus
                         />
                         <button
@@ -300,7 +445,7 @@ export default function GalleryDashboardClient({
                         <h2 className="text-lg font-bold text-gray-900">
                           {group.title}
                         </h2>
-                        <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-primary-100 text-primary-700">
+                        <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
                           {group.photos.length} Foto
                         </span>
                         <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-600">
@@ -387,167 +532,6 @@ export default function GalleryDashboardClient({
               </div>
             );
           })}
-        </div>
-      )}
-
-      {/* Modal Upload Sekaligus */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-7 shadow-2xl border border-gray-100 relative max-h-[90vh] overflow-y-auto">
-            <h2 className="text-xl font-bold text-gray-900 mb-1">
-              Upload Dokumentasi Kegiatan
-            </h2>
-            <p className="text-xs text-gray-500 mb-5">
-              Pilih satu atau beberapa foto untuk diunggah bersamaan ke dalam
-              sistem.
-            </p>
-
-            <form onSubmit={handleCreate} className="space-y-4">
-              {/* File Input Multiple */}
-              <div>
-                <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
-                  Pilih Foto (Bisa Pilih Banyak Foto Sekaligus) *
-                </label>
-                <div className="border-2 border-dashed border-gray-300 hover:border-primary-500 rounded-2xl p-5 text-center transition-colors cursor-pointer bg-gray-50">
-                  <input
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    required
-                    onChange={(e) => {
-                      if (e.target.files) {
-                        setFiles(Array.from(e.target.files));
-                      }
-                    }}
-                    className="w-full text-xs text-gray-500 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-primary-600 file:text-white hover:file:bg-primary-700 cursor-pointer"
-                  />
-                  {files.length > 0 && (
-                    <p className="mt-2 text-xs font-bold text-primary-700">
-                      ✓ {files.length} foto terpilih untuk diunggah
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              {/* Judul Kegiatan */}
-              <div>
-                <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
-                  Judul Acara / Kegiatan *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="Cth: Pawai Obor 1447 H / Sholat Idul Fitri"
-                  className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-primary-500 outline-none"
-                />
-              </div>
-
-              {/* Kategori */}
-              <div>
-                <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
-                  Tanda / Kategori *
-                </label>
-                <select
-                  required
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-primary-500 outline-none"
-                >
-                  <option value="Kegiatan Masjid">Kegiatan Masjid</option>
-                  <option value="PHBI">
-                    PHBI (Peringatan Hari Besar Islam)
-                  </option>
-                  <option value="Kajian & Edukasi">
-                    Kajian &amp; Edukasi
-                  </option>
-                  <option value="Ibadah">Ibadah</option>
-                  <option value="Kegiatan Sosial">Kegiatan Sosial</option>
-                  <option value="Lainnya">Lainnya</option>
-                </select>
-              </div>
-
-              {/* Link Google Drive */}
-              <div>
-                <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
-                  Link Google Drive (Opsional — Untuk &ldquo;Lihat Foto
-                  Selengkapnya&rdquo;)
-                </label>
-                <div className="relative">
-                  <input
-                    type="url"
-                    value={linkGdrive}
-                    onChange={(e) => setLinkGdrive(e.target.value)}
-                    placeholder="https://drive.google.com/drive/folders/..."
-                    className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-primary-500 outline-none pr-8"
-                  />
-                  <FolderOpen className="w-4 h-4 text-gray-400 absolute right-3 top-3 pointer-events-none" />
-                </div>
-                <p className="text-[11px] text-gray-400 mt-1">
-                  Jika diisi, pada foto ini akan disematkan tombol langsung ke
-                  folder Google Drive.
-                </p>
-              </div>
-
-              {/* Posisi Potongan Foto */}
-              <div>
-                <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
-                  Fokus Potongan Foto *
-                </label>
-                <select
-                  required
-                  value={imagePosition}
-                  onChange={(e) => setImagePosition(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-primary-500 outline-none"
-                >
-                  <option value="center">Tengah (Rekomendasi)</option>
-                  <option value="top">Atas (Fokus Wajah)</option>
-                  <option value="bottom">Bawah</option>
-                </select>
-              </div>
-
-              {/* Progress Indicator */}
-              {loading && uploadProgress && (
-                <div className="bg-primary-50 p-3.5 rounded-xl border border-primary-200 text-xs text-primary-800 flex items-center gap-2">
-                  <div className="w-4 h-4 border-2 border-primary-600 border-t-transparent rounded-full animate-spin shrink-0" />
-                  <span>
-                    Mengompres &amp; mengunggah foto ke-{uploadProgress.current}{" "}
-                    dari {uploadProgress.total}...
-                  </span>
-                </div>
-              )}
-
-              {/* Modal Buttons */}
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-gray-100">
-                <button
-                  type="button"
-                  disabled={loading}
-                  onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2.5 rounded-xl text-gray-600 hover:bg-gray-100 text-xs font-bold transition-colors cursor-pointer"
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white text-xs font-bold shadow-md transition-all disabled:opacity-50 cursor-pointer"
-                >
-                  {loading ? (
-                    <span>Sedang Mengunggah...</span>
-                  ) : (
-                    <>
-                      <UploadCloud className="w-4 h-4" />
-                      <span>
-                        Unggah{" "}
-                        {files.length > 1 ? `(${files.length} Foto)` : "Foto"}
-                      </span>
-                    </>
-                  )}
-                </button>
-              </div>
-            </form>
-          </div>
         </div>
       )}
     </div>

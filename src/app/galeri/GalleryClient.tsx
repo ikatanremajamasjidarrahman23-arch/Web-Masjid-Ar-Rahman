@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { 
   Camera, Filter, Download, X, ChevronLeft, ChevronRight, 
   Sparkles, Calendar, Eye, ZoomIn, CheckCircle2, ExternalLink, FolderOpen 
@@ -37,6 +37,43 @@ export default function GalleryClient({ initialItems }: { initialItems: GalleryI
     }
     return item.category === selectedCategory;
   });
+
+  // Kelompokkan foto berdasarkan judul kegiatan
+  const groupedItems = useMemo(() => {
+    const map = new Map<
+      string,
+      {
+        title: string;
+        badge: string;
+        category: string;
+        date?: string | null;
+        description?: string | null;
+        linkGdrive?: string | null;
+        photos: GalleryItem[];
+      }
+    >();
+
+    filteredItems.forEach((item) => {
+      const key = item.title?.trim() || "Dokumentasi Kegiatan";
+      if (!map.has(key)) {
+        map.set(key, {
+          title: key,
+          badge: item.badge,
+          category: item.category,
+          date: item.date,
+          description: item.description,
+          linkGdrive: item.linkGdrive,
+          photos: [],
+        });
+      }
+      const group = map.get(key)!;
+      group.photos.push(item);
+      if (!group.linkGdrive && item.linkGdrive) group.linkGdrive = item.linkGdrive;
+      if (!group.description && item.description) group.description = item.description;
+    });
+
+    return Array.from(map.values());
+  }, [filteredItems]);
 
   // Unique categories for pills
   const categories = [
@@ -144,125 +181,116 @@ export default function GalleryClient({ initialItems }: { initialItems: GalleryI
         })}
       </div>
 
-      {/* Grid Galeri */}
-      {filteredItems.length === 0 ? (
+      {/* Grid Galeri Dikelompokkan per Judul Kegiatan */}
+      {groupedItems.length === 0 ? (
         <div className="bg-white p-16 text-center rounded-3xl border border-gray-100 shadow-xs max-w-md mx-auto">
           <Camera className="w-12 h-12 text-gray-300 mx-auto mb-3" />
           <h3 className="text-base font-bold text-gray-800 mb-1">Belum Ada Foto</h3>
           <p className="text-gray-500 text-xs">Tidak ditemukan dokumentasi untuk kategori yang dipilih.</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-          {filteredItems.map((item) => {
-            const isPHBI = item.badge === "PHBI" || item.category.toUpperCase().includes("PHBI");
+        <div className="space-y-8">
+          {groupedItems.map((group) => {
+            const isPHBI = group.badge === "PHBI" || group.category.toUpperCase().includes("PHBI");
 
             return (
               <div
-                key={item.id}
-                onClick={() => setActivePhoto(item)}
-                className="group relative bg-white rounded-3xl overflow-hidden shadow-xs hover:shadow-xl transition-all duration-300 hover:-translate-y-1 border border-gray-100 cursor-pointer flex flex-col"
+                key={group.title}
+                className="bg-white rounded-3xl border border-gray-100 shadow-xs overflow-hidden"
               >
-                {/* Image Container */}
-                <div className="relative aspect-4/3 w-full overflow-hidden bg-gray-100">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={item.imageUrl}
-                    alt={item.title}
-                    loading="lazy"
-                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-108"
-                    style={{ objectPosition: item.imagePosition || "center" }}
-                  />
-
-                  {/* Gradient Overlay */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-gray-950/80 via-black/20 to-transparent opacity-60 group-hover:opacity-80 transition-opacity" />
-
-                  {/* Category Badge */}
-                  <div className="absolute top-3 left-3 z-10">
-                    <span
-                      className={`inline-flex items-center gap-1 text-[11px] font-extrabold px-3 py-1 rounded-full shadow-md backdrop-blur-md ${
-                        isPHBI
-                          ? "bg-amber-500/90 text-slate-950 border border-amber-300/40"
-                          : "bg-emerald-600/90 text-white border border-emerald-400/30"
-                      }`}
-                    >
-                      {isPHBI ? <Sparkles className="w-3 h-3" /> : <Camera className="w-3 h-3" />}
-                      {item.badge}
-                    </span>
-                  </div>
-
-                  {/* Google Drive Link Badge (Jika disematkan link) */}
-                  {item.linkGdrive && (
-                    <div className="absolute top-3 right-3 z-10">
-                      <a
-                        href={item.linkGdrive}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={(e) => e.stopPropagation()}
-                        title="Buka seluruh album di Google Drive"
-                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-600/95 hover:bg-blue-500 text-white text-[11px] font-bold shadow-lg backdrop-blur-md border border-white/20 transition-all hover:scale-105 active:scale-95"
+                {/* Header Kelompok Kegiatan */}
+                <div className="p-5 sm:p-6 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-gray-50/40">
+                  <div className="space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="text-lg sm:text-xl font-bold text-gray-900">
+                        {group.title}
+                      </h2>
+                      <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
+                        {group.photos.length} Foto
+                      </span>
+                      <span
+                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold ${
+                          isPHBI
+                            ? "bg-amber-100 text-amber-800"
+                            : "bg-gray-100 text-gray-700"
+                        }`}
                       >
-                        <FolderOpen className="w-3.5 h-3.5" />
-                        <span>Google Drive</span>
-                        <ExternalLink className="w-3 h-3" />
-                      </a>
+                        {isPHBI ? <Sparkles className="w-3 h-3" /> : <Camera className="w-3 h-3" />}
+                        {group.badge}
+                      </span>
                     </div>
-                  )}
 
-                  {/* Quick Action Overlay (Download & Zoom) */}
-                  <div className="absolute bottom-3 right-3 flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200 z-10">
-                    <button
-                      onClick={(e) => handleDownload(item, e)}
-                      title="Unduh Foto (Kualitas Asli & Ringan)"
-                      className="p-2 rounded-xl bg-white/90 hover:bg-white text-gray-800 shadow-md transition-transform hover:scale-110 active:scale-95"
-                    >
-                      {downloadingId === item.id ? (
-                        <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                      ) : (
-                        <Download className="w-4 h-4 text-gray-700" />
+                    <div className="flex flex-wrap items-center gap-4 text-xs text-gray-500">
+                      {group.date && (
+                        <span className="flex items-center gap-1">
+                          <Calendar className="w-3.5 h-3.5 text-primary-500" />
+                          {new Date(group.date).toLocaleDateString("id-ID", {
+                            day: "numeric",
+                            month: "long",
+                            year: "numeric",
+                          })}
+                        </span>
                       )}
-                    </button>
-                    <div className="p-2 rounded-xl bg-white/90 text-gray-800 shadow-md">
-                      <ZoomIn className="w-4 h-4 text-gray-700" />
+                      {group.description && group.description !== "-" && (
+                        <span className="text-gray-500 line-clamp-1">
+                          {group.description}
+                        </span>
+                      )}
                     </div>
                   </div>
+
+                  {group.linkGdrive && (
+                    <a
+                      href={group.linkGdrive}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold transition-colors shrink-0 self-start sm:self-center"
+                    >
+                      <FolderOpen className="w-4 h-4" />
+                      <span>Lihat Album Google Drive</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  )}
                 </div>
 
-                {/* Caption / Title */}
-                <div className="p-4 flex flex-col flex-1 justify-between bg-white">
-                  <div>
-                    <h3 className="text-sm font-bold text-gray-900 group-hover:text-primary-700 transition-colors line-clamp-2 leading-snug">
-                      {item.title}
-                    </h3>
-                    {item.description && item.description !== "-" && (
-                      <p className="text-xs text-gray-500 mt-1 line-clamp-2 leading-relaxed">
-                        {item.description}
-                      </p>
-                    )}
-                  </div>
+                {/* Grid Foto 5 Kolom */}
+                <div className="p-4 sm:p-6 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
+                  {group.photos.map((item) => (
+                    <div
+                      key={item.id}
+                      onClick={() => setActivePhoto(item)}
+                      className="group relative aspect-square rounded-2xl overflow-hidden bg-gray-100 border border-gray-100 cursor-pointer shadow-xs hover:shadow-md transition-all"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={item.imageUrl}
+                        alt={item.title}
+                        loading="lazy"
+                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-108"
+                        style={{ objectPosition: item.imagePosition || "center" }}
+                      />
 
-                  <div className="mt-3 pt-2.5 border-t border-gray-50 flex items-center justify-between text-[11px] text-gray-400">
-                    <span className="flex items-center gap-1">
-                      <Calendar className="w-3 h-3 text-primary-500" />
-                      {item.date ? new Date(item.date).toLocaleDateString("id-ID", { month: "short", year: "numeric" }) : "Masjid Ar-Rahman"}
-                    </span>
+                      <div className="absolute inset-0 bg-black/0 group-hover:bg-black/25 transition-colors" />
 
-                    {item.linkGdrive ? (
-                      <a
-                        href={item.linkGdrive}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={(e) => e.stopPropagation()}
-                        className="text-blue-600 font-bold hover:underline flex items-center gap-0.5"
-                      >
-                        <span>Lihat Selengkapnya</span>
-                        <ExternalLink className="w-2.5 h-2.5" />
-                      </a>
-                    ) : (
-                      <span className="text-primary-600 font-semibold group-hover:underline">
-                        Perbesar
-                      </span>
-                    )}
-                  </div>
+                      {/* Quick Action Overlay (Download & Zoom) */}
+                      <div className="absolute bottom-2.5 right-2.5 flex items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity duration-200 z-10">
+                        <button
+                          onClick={(e) => handleDownload(item, e)}
+                          title="Unduh Foto"
+                          className="p-1.5 rounded-lg bg-white/95 hover:bg-white text-gray-800 shadow-md transition-transform hover:scale-110 active:scale-95"
+                        >
+                          {downloadingId === item.id ? (
+                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                          ) : (
+                            <Download className="w-3.5 h-3.5 text-gray-700" />
+                          )}
+                        </button>
+                        <div className="p-1.5 rounded-lg bg-white/95 text-gray-800 shadow-md">
+                          <ZoomIn className="w-3.5 h-3.5 text-gray-700" />
+                        </div>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
             );
