@@ -30,6 +30,7 @@ export async function generateMetadata(): Promise<Metadata> {
       settings?.deskripsiSingkat ||
       "Website resmi Masjid Ar-Rahman Perumahan Korpri, Plumbon, Cirebon. Informasi jadwal sholat, kajian ilmu, galeri kegiatan, buletin, dan layanan umat.",
     keywords: [
+      "Masjid Arrahman perumahan Korpri Cirebon",
       "Masjid Arrahman Perumahan Korpri",
       "Masjid Ar-Rahman Perumahan Korpri",
       "Masjid Jami Arrahman Korpri",
