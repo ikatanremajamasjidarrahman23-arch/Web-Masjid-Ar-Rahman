@@ -25,8 +25,17 @@ export async function generateMetadata(): Promise<Metadata> {
   const settings = await getSettings();
 
   return {
-    title: "Website Resmi Masjid Ar-Rahman",
-    description: settings?.deskripsiSingkat || "Website Resmi Masjid Ar-Rahman",
+    title: "Website Resmi Masjid Ar-Rahman Perumahan Korpri Plumbon Cirebon",
+    description:
+      settings?.deskripsiSingkat ||
+      "Website resmi Masjid Ar-Rahman Perumahan Korpri, Plumbon, Cirebon. Informasi jadwal sholat, kajian ilmu, galeri kegiatan, buletin, dan layanan umat.",
+    keywords: [
+      "Masjid Arrahman Perumahan Korpri",
+      "Masjid Ar-Rahman Perumahan Korpri",
+      "Masjid Ar-Rahman Plumbon Cirebon",
+      "DKM Ar-Rahman",
+      "Jadwal Sholat Plumbon Cirebon",
+    ],
     manifest: "/manifest.json",
     icons: {
       icon: settings?.logoUrl || "/favicon.ico",

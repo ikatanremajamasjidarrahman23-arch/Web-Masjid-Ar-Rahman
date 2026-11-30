@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useRef } from "react";
 import axios from "axios";
-import { Clock, Volume2, VolumeX, Upload } from "lucide-react";
+import { Clock, Volume2, VolumeX } from "lucide-react";
 
 interface Timings {
   Fajr: string;
@@ -12,7 +12,7 @@ interface Timings {
   Isha: string;
 }
 
-export default function PrayerTimes() {
+export default function PrayerTimes({ adzanAudioUrl }: { adzanAudioUrl?: string | null }) {
   const [timings, setTimings] = useState<Timings | null>(null);
   const [nextPrayer, setNextPrayer] = useState<{ name: string; time: string; diffMs: number } | null>(null);
   const [currentTime, setCurrentTime] = useState<string>("-- : -- : --");
@@ -20,43 +20,9 @@ export default function PrayerTimes() {
   const [hijriDate, setHijriDate] = useState<string>("");
   const [masehiDate, setMasehiDate] = useState<string>("");
   const [adzanEnabled, setAdzanEnabled] = useState<boolean>(false);
-  const [adzanFileName, setAdzanFileName] = useState<string>("");
-  const [adzanAudioSrc, setAdzanAudioSrc] = useState<string>("https://cdn.islamic.network/adhan/adhan-makkah.mp3");
+  const adzanAudioSrc = adzanAudioUrl || "https://cdn.islamic.network/adhan/adhan-makkah.mp3";
   const lastTriggeredRef = useRef<string>("");
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
-
-  useEffect(() => {
-    try {
-      const savedSrc = localStorage.getItem("custom_adzan_audio");
-      const savedName = localStorage.getItem("custom_adzan_name");
-      if (savedSrc) setAdzanAudioSrc(savedSrc);
-      if (savedName) setAdzanFileName(savedName);
-    } catch {}
-  }, []);
-
-  const handleAdzanFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setAdzanFileName(file.name);
-    const objectUrl = URL.createObjectURL(file);
-    setAdzanAudioSrc(objectUrl);
-    if (audioRef.current) {
-      audioRef.current.src = objectUrl;
-    }
-    if (file.size <= 4 * 1024 * 1024) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result === "string") {
-          try {
-            localStorage.setItem("custom_adzan_audio", reader.result);
-            localStorage.setItem("custom_adzan_name", file.name);
-          } catch {}
-        }
-      };
-      reader.readAsDataURL(file);
-    }
-  };
 
   const latitude = -6.6975;
   const longitude = 108.4735;
@@ -264,7 +230,7 @@ export default function PrayerTimes() {
               {countdown}
             </span>
           </div>
-          <div className="mt-2.5 flex flex-wrap items-center justify-center gap-2">
+          <div className="mt-2.5 flex justify-center">
             <button
               type="button"
               onClick={async () => {
@@ -282,22 +248,6 @@ export default function PrayerTimes() {
             >
               {adzanEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
               {adzanEnabled ? "Suara Adzan Aktif" : "Aktifkan Suara Adzan"}
-            </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="audio/*"
-              onChange={handleAdzanFileChange}
-              className="hidden"
-            />
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium transition-colors border bg-white/5 text-white/75 border-white/15 hover:bg-white/10"
-              title={adzanFileName ? `File terpilih: ${adzanFileName}` : "Pilih file audio adzan (MP3/WAV)"}
-            >
-              <Upload className="w-3 h-3" />
-              {adzanFileName ? (adzanFileName.length > 16 ? `${adzanFileName.slice(0, 14)}...` : adzanFileName) : "Pilih File Adzan"}
             </button>
           </div>
         </div>
