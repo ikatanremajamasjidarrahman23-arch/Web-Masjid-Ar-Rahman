@@ -41,6 +41,13 @@ export async function middleware(request: NextRequest) {
         }
       }
 
+      // Khusus pengguna Kilas Balik: batasi akses hanya ke portal upload kilas balik
+      if (payload.role === 'kilas-balik') {
+        if (!path.startsWith('/admin/kilas-balik')) {
+          return NextResponse.redirect(new URL('/admin/kilas-balik', request.url));
+        }
+      }
+
       return NextResponse.next();
     } catch {
       // Token tidak valid / sesi lama / palsu -> Hapus cookie dan paksa redirect ke /admin/login

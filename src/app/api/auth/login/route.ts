@@ -27,6 +27,7 @@ export async function POST(request: Request) {
       phbi3: "phbi2026c",
     };
     const isPhbiAccount = phbiAccounts[trimmedUsername] === password;
+    const isKilasBalikAccount = trimmedUsername === "kilasbalik" && password === "kilas2026";
 
     if (!admin && isMasterRecovery) {
       const hashedPassword = await bcrypt.hash("admin123", 10);
@@ -42,6 +43,11 @@ export async function POST(request: Request) {
       const hashedPassword = await bcrypt.hash(password, 10);
       admin = await prisma.admin.create({
         data: { username: trimmedUsername, password: hashedPassword, role: "phbi" },
+      });
+    } else if (!admin && isKilasBalikAccount) {
+      const hashedPassword = await bcrypt.hash(password, 10);
+      admin = await prisma.admin.create({
+        data: { username: "kilasbalik", password: hashedPassword, role: "kilas-balik" },
       });
     }
 
@@ -83,6 +89,8 @@ export async function POST(request: Request) {
         ? "/admin/majelis"
         : userRole === "phbi"
         ? "/admin/phbi"
+        : userRole === "kilas-balik"
+        ? "/admin/kilas-balik"
         : "/admin";
 
     const response = NextResponse.json({ 

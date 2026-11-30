@@ -24,6 +24,8 @@ export default function AdminSidebar({
   const pathname = usePathname();
   const router = useRouter();
   const isMajelisRole = role === "majelis";
+  const isPhbiRole = role === "phbi";
+  const isKilasBalikRole = role === "kilas-balik";
 
   // Close sidebar on navigation (mobile)
   useEffect(() => {
@@ -55,7 +57,23 @@ export default function AdminSidebar({
     { name: "Lihat Galeri Masjid", href: "/galeri", icon: Library },
   ];
 
-  const navLinks = isMajelisRole ? majelisNavLinks : adminNavLinks;
+  const phbiNavLinks = [
+    { name: "Upload Dokumentasi PHBI", href: "/admin/phbi", icon: ImageIcon },
+    { name: "Lihat Galeri & PHBI", href: "/galeri", icon: Library },
+  ];
+
+  const kilasBalikNavLinks = [
+    { name: "Upload Kilas Balik", href: "/admin/kilas-balik", icon: ImageIcon },
+    { name: "Lihat Album Kilas Balik", href: "/galeri", icon: Library },
+  ];
+
+  const navLinks = isMajelisRole
+    ? majelisNavLinks
+    : isPhbiRole
+    ? phbiNavLinks
+    : isKilasBalikRole
+    ? kilasBalikNavLinks
+    : adminNavLinks;
 
   const handleSettingsClick = (e: React.MouseEvent, href: string) => {
     e.preventDefault();
@@ -85,7 +103,7 @@ export default function AdminSidebar({
       {/* Mobile Header & Toggle */}
       <div className="md:hidden fixed top-16 left-0 right-0 h-16 bg-white border-b border-gray-200 z-40 flex items-center justify-between px-4 shadow-sm">
         <h1 className="text-base font-bold text-gray-900">
-          {isMajelisRole ? "Portal Majelis Ta'lim" : "Menu Admin"}
+          {isMajelisRole ? "Portal Majelis Ta'lim" : isPhbiRole ? "Portal PHBI" : isKilasBalikRole ? "Portal Kilas Balik" : "Menu Admin"}
         </h1>
         <button 
           onClick={() => setIsOpen(!isOpen)} 
@@ -113,7 +131,7 @@ export default function AdminSidebar({
       `}>
         <div className="h-12 hidden md:flex items-center px-6 border-b border-gray-100 shrink-0 bg-gray-50/50">
           <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">
-            {isMajelisRole ? "Ibu Pengurus Majelis Ta'lim" : "Navigasi Panel Admin"}
+            {isMajelisRole ? "Ibu Pengurus Majelis Ta'lim" : isPhbiRole ? "Pengurus PHBI" : isKilasBalikRole ? "Pengurus Kilas Balik" : "Navigasi Panel Admin"}
           </span>
         </div>
         
@@ -159,7 +177,7 @@ export default function AdminSidebar({
               <Globe className="w-5 h-5" />
               <span className="font-medium">Ke Website Utama</span>
             </Link>
-            {!isMajelisRole && <VercelStatusLight />}
+            {!isMajelisRole && !isPhbiRole && !isKilasBalikRole && <VercelStatusLight />}
             <form action={logoutAction}>
               <button type="submit" className="flex items-center gap-3 px-3 py-2 w-full text-red-600 rounded-lg hover:bg-red-50 transition-colors text-left text-sm cursor-pointer">
                 <LogOut className="w-5 h-5" />

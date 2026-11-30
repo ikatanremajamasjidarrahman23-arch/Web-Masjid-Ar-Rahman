@@ -30,7 +30,10 @@ export default function GalleryClient({ initialItems }: { initialItems: GalleryI
       return item.badge === "PHBI" || item.category.toUpperCase().includes("PHBI");
     }
     if (selectedCategory === "Kegiatan Masjid") {
-      return item.badge === "Kegiatan Masjid" && !item.category.toUpperCase().includes("PHBI");
+      return item.badge === "Kegiatan Masjid" && !item.category.toUpperCase().includes("PHBI") && item.category !== "Kilas Balik";
+    }
+    if (selectedCategory === "Kilas Balik") {
+      return item.category === "Kilas Balik";
     }
     return item.category === selectedCategory;
   });
@@ -41,12 +44,17 @@ export default function GalleryClient({ initialItems }: { initialItems: GalleryI
     { 
       id: "Kegiatan Masjid", 
       label: "Kegiatan Masjid", 
-      count: initialItems.filter(i => i.badge === "Kegiatan Masjid" && !i.category.toUpperCase().includes("PHBI")).length 
+      count: initialItems.filter(i => i.badge === "Kegiatan Masjid" && !i.category.toUpperCase().includes("PHBI") && i.category !== "Kilas Balik").length 
     },
     { 
       id: "PHBI", 
       label: "PHBI (Hari Besar Islam)", 
       count: initialItems.filter(i => i.badge === "PHBI" || i.category.toUpperCase().includes("PHBI")).length 
+    },
+    {
+      id: "Kilas Balik",
+      label: "Album Kilas Balik",
+      count: initialItems.filter(i => i.category === "Kilas Balik").length,
     },
   ];
 

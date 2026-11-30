@@ -18,19 +18,8 @@ export default function PhbiClientManager({ initialEvents }: { initialEvents: an
   const createFormRef = useRef<HTMLFormElement>(null);
 
   const handleUploadPhoto = async (eventId: string, files: FileList) => {
-    const event = initialEvents.find(ev => ev.id === eventId);
-    const currentPhotoCount = event ? event.media.filter((m: any) => m.type === "IMAGE").length : 0;
-    
-    const maxAllowed = 5 - currentPhotoCount;
-    if (maxAllowed <= 0) {
-      alert("Maksimal 5 foto per acara telah tercapai.");
-      return;
-    }
-
-    const filesToUpload = Array.from(files).slice(0, maxAllowed);
-    if (files.length > maxAllowed) {
-      alert(`Hanya ${maxAllowed} foto pertama yang akan diunggah karena batas maksimal 5 foto.`);
-    }
+    const filesToUpload = Array.from(files);
+    if (filesToUpload.length === 0) return;
 
     setIsUploading({ ...isUploading, [eventId]: true });
     
@@ -105,7 +94,30 @@ export default function PhbiClientManager({ initialEvents }: { initialEvents: an
   };
 
   return (
-    <div className="space-y-12">
+    <div className="space-y-8">
+      {/* Portal Banner */}
+      <div className="bg-gradient-to-br from-emerald-800 via-emerald-900 to-teal-950 rounded-3xl p-6 sm:p-8 text-white shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+        <div className="space-y-2 max-w-2xl">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-emerald-200 text-xs font-medium backdrop-blur-sm">
+            📸 Portal Dokumentasi Pengurus PHBI
+          </span>
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">
+            Assalamu&apos;alaikum, Pengurus PHBI!
+          </h2>
+          <p className="text-emerald-100/90 text-sm leading-relaxed">
+            Halaman ini dirancang khusus agar mudah digunakan. Anda dapat membuat acara PHBI baru atau langsung mengunggah banyak foto dokumentasi sekaligus dari HP maupun komputer.
+          </p>
+        </div>
+        <a
+          href="/galeri"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center justify-center gap-2 bg-amber-400 hover:bg-amber-300 text-emerald-950 font-bold text-sm px-5 py-3 rounded-xl shadow-lg transition-all flex-shrink-0"
+        >
+          Lihat Halaman di Web
+        </a>
+      </div>
+
       {/* Form Tambah Event */}
       <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
         <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
@@ -129,7 +141,7 @@ export default function PhbiClientManager({ initialEvents }: { initialEvents: an
             <input type="url" name="linkMore" className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 outline-none" placeholder="https://drive.google.com/..." />
           </div>
           <div className="md:col-span-2">
-            <label className="block text-sm font-medium text-gray-700 mb-1">Upload Foto (Maksimal 5)</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Upload Foto Dokumentasi (Bisa Banyak Sekaligus)</label>
             <input type="file" name="photos" multiple accept="image/*" className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 outline-none file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100" />
           </div>
           <div className="md:col-span-2 flex items-end">
