@@ -39,6 +39,7 @@ export async function POST(request: Request) {
               imageUrl: item.imageUrl,
               imagePosition: item.imagePosition || "center",
               linkGdrive: item.linkGdrive || data.linkGdrive || null,
+              date: item.date ? new Date(item.date) : data.date ? new Date(data.date) : null,
             },
           });
           createdItems.push(created);
@@ -55,7 +56,7 @@ export async function POST(request: Request) {
     }
 
     // Single item upload
-    const { title, category, imageUrl, imagePosition = "center", linkGdrive } = data;
+    const { title, category, imageUrl, imagePosition = "center", linkGdrive, date } = data;
 
     if (!title || !category || !imageUrl) {
       return NextResponse.json(
@@ -71,6 +72,7 @@ export async function POST(request: Request) {
         imageUrl,
         imagePosition,
         linkGdrive: linkGdrive || null,
+        date: date ? new Date(date) : null,
       },
     });
 
@@ -119,7 +121,7 @@ export async function PUT(request: Request) {
     if (!session.valid) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     const data = await request.json();
-    const { id, title, category, imageUrl, imagePosition, linkGdrive } = data;
+    const { id, title, category, imageUrl, imagePosition, linkGdrive, date } = data;
 
     if (!id) {
       return NextResponse.json(
@@ -136,6 +138,7 @@ export async function PUT(request: Request) {
         ...(imageUrl && { imageUrl }),
         ...(imagePosition && { imagePosition }),
         ...(linkGdrive !== undefined && { linkGdrive }),
+        ...(date !== undefined && { date: date ? new Date(date) : null }),
       },
     });
 

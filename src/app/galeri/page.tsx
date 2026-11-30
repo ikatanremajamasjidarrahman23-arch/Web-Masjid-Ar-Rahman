@@ -45,7 +45,15 @@ export default async function GalleryPublicPage() {
       imageUrl: g.imageUrl,
       category: isPhbi ? "PHBI" : g.category || "Kegiatan Masjid",
       badge: isPhbi ? "PHBI" : "Kegiatan Masjid",
-      date: g.createdAt ? (typeof g.createdAt === "string" ? g.createdAt : g.createdAt.toISOString()) : new Date().toISOString(),
+      date: g.date
+        ? typeof g.date === "string"
+          ? g.date
+          : g.date.toISOString()
+        : g.createdAt
+          ? typeof g.createdAt === "string"
+            ? g.createdAt
+            : g.createdAt.toISOString()
+          : new Date().toISOString(),
       imagePosition: g.imagePosition || "center",
       linkGdrive: g.linkGdrive || null,
     };

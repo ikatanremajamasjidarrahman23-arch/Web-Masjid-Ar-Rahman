@@ -127,8 +127,9 @@ model Gallery {
   category      String
   imageUrl      String
   imagePosition String   @default("center")
-  linkGdrive    String?  // Tautan opsional ke Google Drive / album lengkap
-  createdAt     DateTime @default(now())
+  linkGdrive    String?   // Tautan opsional ke Google Drive / album lengkap
+  date          DateTime? // Tanggal kegiatan/foto
+  createdAt     DateTime  @default(now())
   updatedAt     DateTime @updatedAt
 }
 

@@ -25,6 +25,7 @@ type Gallery = {
   imageUrl: string;
   imagePosition?: string;
   linkGdrive?: string | null;
+  date?: string | Date | null;
   createdAt: string | Date;
 };
 
@@ -32,8 +33,15 @@ type GalleryGroup = {
   title: string;
   category: string;
   linkGdrive?: string | null;
-  latestDate: string | Date;
+  eventDate: string | Date;
   photos: Gallery[];
+};
+
+const toDateInputValue = (val?: string | Date | null) => {
+  if (!val) return "";
+  const d = new Date(val);
+  if (isNaN(d.getTime())) return "";
+  return d.toISOString().split("T")[0];
 };
 
 export default function GalleryDashboardClient({
@@ -48,14 +56,19 @@ export default function GalleryDashboardClient({
     total: number;
   } | null>(null);
 
-  // Edit group title state
+  // Edit group state (CRUD lengkap)
   const [editingGroup, setEditingGroup] = useState<string | null>(null);
-  const [newTitle, setNewTitle] = useState("");
+  const [editTitle, setEditTitle] = useState("");
+  const [editCategory, setEditCategory] = useState("Kegiatan Masjid");
+  const [editDate, setEditDate] = useState("");
+  const [editLinkGdrive, setEditLinkGdrive] = useState("");
+  const [editFiles, setEditFiles] = useState<File[]>([]);
   const [savingGroup, setSavingGroup] = useState(false);
 
   // Form State (inline form ala portal PHBI)
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState("Kegiatan Masjid");
+  const [eventDate, setEventDate] = useState("");
   const [imagePosition, setImagePosition] = useState("center");
   const [linkGdrive, setLinkGdrive] = useState("");
   const [files, setFiles] = useState<File[]>([]);
@@ -68,12 +81,13 @@ export default function GalleryDashboardClient({
 
     galleries.forEach((item) => {
       const key = item.title?.trim() || "Dokumentasi Kegiatan";
+      const itemDate = item.date || item.createdAt;
       if (!map.has(key)) {
         map.set(key, {
           title: key,
           category: item.category,
           linkGdrive: item.linkGdrive,
-          latestDate: item.createdAt,
+          eventDate: itemDate,
           photos: [],
         });
       }
@@ -82,16 +96,33 @@ export default function GalleryDashboardClient({
       if (!group.linkGdrive && item.linkGdrive) {
         group.linkGdrive = item.linkGdrive;
       }
-      if (new Date(item.createdAt) > new Date(group.latestDate)) {
-        group.latestDate = item.createdAt;
+      if (item.date) {
+        group.eventDate = item.date;
       }
     });
 
     return Array.from(map.values()).sort(
       (a, b) =>
-        new Date(b.latestDate).getTime() - new Date(a.latestDate).getTime()
+        new Date(b.eventDate).getTime() - new Date(a.eventDate).getTime()
     );
   }, [galleries]);
+
+  const uploadFilesToCloudinary = async (selectedFiles: File[]) => {
+    const urls: string[] = [];
+    for (let i = 0; i < selectedFiles.length; i++) {
+      setUploadProgress({ current: i + 1, total: selectedFiles.length });
+      const compressedFile = await compressImage(selectedFiles[i]);
+      const fileData = new FormData();
+      fileData.append("file", compressedFile);
+
+      const uploadRes = await axios.post("/api/upload", fileData);
+      if (!uploadRes.data.success) {
+        throw new Error(`Gagal upload foto ke-${i + 1}`);
+      }
+      urls.push(uploadRes.data.data?.secure_url || uploadRes.data.url);
+    }
+    return urls;
+  };
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -101,31 +132,15 @@ export default function GalleryDashboardClient({
     setUploadProgress({ current: 0, total: files.length });
 
     try {
-      const uploadedItems = [];
-
-      for (let i = 0; i < files.length; i++) {
-        const currentFile = files[i];
-        setUploadProgress({ current: i + 1, total: files.length });
-
-        const compressedFile = await compressImage(currentFile);
-        const fileData = new FormData();
-        fileData.append("file", compressedFile);
-
-        const uploadRes = await axios.post("/api/upload", fileData);
-        if (!uploadRes.data.success) {
-          throw new Error(`Gagal upload foto ke-${i + 1}`);
-        }
-
-        const secureUrl =
-          uploadRes.data.data?.secure_url || uploadRes.data.url;
-        uploadedItems.push({
-          title: title.trim() || "Dokumentasi Kegiatan",
-          category,
-          imageUrl: secureUrl,
-          imagePosition,
-          linkGdrive: linkGdrive.trim() || null,
-        });
-      }
+      const urls = await uploadFilesToCloudinary(files);
+      const uploadedItems = urls.map((secureUrl) => ({
+        title: title.trim() || "Dokumentasi Kegiatan",
+        category,
+        imageUrl: secureUrl,
+        imagePosition,
+        linkGdrive: linkGdrive.trim() || null,
+        date: eventDate || null,
+      }));
 
       const res = await axios.post("/api/admin/gallery", {
         items: uploadedItems,
@@ -137,6 +152,7 @@ export default function GalleryDashboardClient({
 
       setTitle("");
       setCategory("Kegiatan Masjid");
+      setEventDate("");
       setImagePosition("center");
       setLinkGdrive("");
       setFiles([]);
@@ -189,35 +205,82 @@ export default function GalleryDashboardClient({
     }
   };
 
-  const handleSaveGroupTitle = async (group: GalleryGroup) => {
-    const trimmed = newTitle.trim();
-    if (!trimmed || trimmed === group.title) {
-      setEditingGroup(null);
-      return;
-    }
+  const startEditGroup = (group: GalleryGroup) => {
+    setEditingGroup(group.title);
+    setEditTitle(group.title);
+    setEditCategory(group.category);
+    setEditDate(toDateInputValue(group.eventDate));
+    setEditLinkGdrive(group.linkGdrive || "");
+    setEditFiles([]);
+  };
+
+  const handleSaveGroupEdit = async (group: GalleryGroup) => {
+    const trimmedTitle = editTitle.trim();
+    if (!trimmedTitle) return alert("Judul kegiatan tidak boleh kosong!");
 
     setSavingGroup(true);
     try {
+      // 1. Update semua foto yang sudah ada di grup ini
       await Promise.all(
         group.photos.map((photo) =>
           axios.put("/api/admin/gallery", {
             id: photo.id,
-            title: trimmed,
+            title: trimmedTitle,
+            category: editCategory,
+            linkGdrive: editLinkGdrive.trim() || null,
+            date: editDate || null,
           })
         )
       );
+
+      // 2. Jika ada foto tambahan yang dipilih, upload dan masukkan ke grup ini
+      let newlyCreated: Gallery[] = [];
+      if (editFiles.length > 0) {
+        const urls = await uploadFilesToCloudinary(editFiles);
+        const newItems = urls.map((secureUrl) => ({
+          title: trimmedTitle,
+          category: editCategory,
+          imageUrl: secureUrl,
+          imagePosition: "center",
+          linkGdrive: editLinkGdrive.trim() || null,
+          date: editDate || null,
+        }));
+        const res = await axios.post("/api/admin/gallery", {
+          items: newItems,
+        });
+        if (Array.isArray(res.data?.data)) {
+          newlyCreated = res.data.data;
+        }
+      }
+
       const updatedIds = new Set(group.photos.map((p) => p.id));
-      setGalleries((prev) =>
-        prev.map((item) =>
-          updatedIds.has(item.id) ? { ...item, title: trimmed } : item
-        )
-      );
+      setGalleries((prev) => [
+        ...newlyCreated,
+        ...prev.map((item) =>
+          updatedIds.has(item.id)
+            ? {
+                ...item,
+                title: trimmedTitle,
+                category: editCategory,
+                linkGdrive: editLinkGdrive.trim() || null,
+                date: editDate || item.date,
+              }
+            : item
+        ),
+      ]);
+
       setEditingGroup(null);
+      setEditFiles([]);
+      setUploadProgress(null);
       router.refresh();
-    } catch {
-      alert("Gagal memperbarui judul kegiatan.");
+    } catch (error: any) {
+      alert(
+        "Gagal memperbarui kegiatan: " +
+          (error.response?.data?.error || error.message)
+      );
     } finally {
       setSavingGroup(false);
+      setUploadProgress(null);
     }
   };
 
@@ -283,7 +346,7 @@ export default function GalleryDashboardClient({
             />
           </div>
 
-          {/* Kategori & Posisi Potongan */}
+          {/* Kategori & Tanggal Kegiatan */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold text-gray-700 mb-1.5">
@@ -296,7 +359,6 @@ export default function GalleryDashboardClient({
                 className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-emerald-600 outline-none bg-white"
               >
                 <option value="Kegiatan Masjid">Kegiatan Masjid</option>
-                <option value="PHBI">PHBI (Peringatan Hari Besar Islam)</option>
                 <option value="Kajian & Edukasi">Kajian &amp; Edukasi</option>
                 <option value="Ibadah">Ibadah</option>
                 <option value="Kegiatan Sosial">Kegiatan Sosial</option>
@@ -304,6 +366,22 @@ export default function GalleryDashboardClient({
               </select>
             </div>
 
+            <div>
+              <label className="block text-xs font-bold text-gray-700 mb-1.5">
+                Tanggal Kegiatan / Foto *
+              </label>
+              <input
+                type="date"
+                required
+                value={eventDate}
+                onChange={(e) => setEventDate(e.target.value)}
+                className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-emerald-600 outline-none"
+              />
+            </div>
+          </div>
+
+          {/* Link GDrive & Fokus Potongan */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold text-gray-700 mb-1.5">
                 Link Album Eksternal / Google Drive (Opsional)
@@ -316,10 +394,7 @@ export default function GalleryDashboardClient({
                 className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-emerald-600 outline-none"
               />
             </div>
-          </div>
 
-          {/* Fokus Potongan & File Upload */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
               <label className="block text-xs font-bold text-gray-700 mb-1.5">
                 Fokus Potongan Foto
@@ -334,30 +409,31 @@ export default function GalleryDashboardClient({
                 <option value="bottom">Bawah</option>
               </select>
             </div>
+          </div>
 
-            <div className="md:col-span-2">
-              <label className="block text-xs font-bold text-gray-700 mb-1.5">
-                Upload Foto Dokumentasi (Bisa Banyak Sekaligus) *
-              </label>
-              <div className="border border-gray-300 rounded-xl px-3.5 py-2 bg-white flex items-center justify-between gap-3">
-                <input
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  required
-                  onChange={(e) => {
-                    if (e.target.files) {
-                      setFiles(Array.from(e.target.files));
-                    }
-                  }}
-                  className="w-full text-xs text-gray-600 file:mr-3 file:py-1.5 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 cursor-pointer"
-                />
-                {files.length > 0 && (
-                  <span className="text-xs font-bold text-emerald-700 shrink-0">
-                    {files.length} foto
-                  </span>
-                )}
-              </div>
+          {/* File Upload */}
+          <div>
+            <label className="block text-xs font-bold text-gray-700 mb-1.5">
+              Upload Foto Dokumentasi (Bisa Banyak Sekaligus) *
+            </label>
+            <div className="border border-gray-300 rounded-xl px-3.5 py-2 bg-white flex items-center justify-between gap-3">
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                required
+                onChange={(e) => {
+                  if (e.target.files) {
+                    setFiles(Array.from(e.target.files));
+                  }
+                }}
+                className="w-full text-xs text-gray-600 file:mr-3 file:py-1.5 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 cursor-pointer"
+              />
+              {files.length > 0 && (
+                <span className="text-xs font-bold text-emerald-700 shrink-0">
+                  {files.length} foto
+                </span>
+              )}
             </div>
           </div>
 
@@ -412,94 +488,188 @@ export default function GalleryDashboardClient({
                 className="bg-white rounded-2xl border border-gray-100 shadow-xs overflow-hidden"
               >
                 {/* Group Header */}
-                <div className="p-5 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gray-50/50">
-                  <div className="space-y-1 flex-1">
-                    {isEditing ? (
-                      <div className="flex items-center gap-2 max-w-md">
-                        <input
-                          type="text"
-                          value={newTitle}
-                          onChange={(e) => setNewTitle(e.target.value)}
-                          className="flex-1 px-3 py-1.5 border border-emerald-300 rounded-lg text-sm font-bold focus:ring-2 focus:ring-emerald-500 outline-none"
-                          autoFocus
-                        />
-                        <button
-                          onClick={() => handleSaveGroupTitle(group)}
-                          disabled={savingGroup}
-                          className="p-1.5 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 cursor-pointer disabled:opacity-50"
-                          title="Simpan judul"
-                        >
-                          <Check className="w-4 h-4" />
-                        </button>
+                <div className="p-5 border-b border-gray-100 bg-gray-50/50">
+                  {isEditing ? (
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-sm font-bold text-emerald-800">
+                          Edit Kegiatan &amp; Tambah Foto
+                        </h3>
                         <button
                           onClick={() => setEditingGroup(null)}
                           disabled={savingGroup}
-                          className="p-1.5 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 cursor-pointer"
-                          title="Batal"
+                          className="p-1 text-gray-500 hover:text-gray-700 cursor-pointer"
                         >
                           <X className="w-4 h-4" />
                         </button>
                       </div>
-                    ) : (
-                      <div className="flex flex-wrap items-center gap-2.5">
-                        <h2 className="text-lg font-bold text-gray-900">
-                          {group.title}
-                        </h2>
-                        <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
-                          {group.photos.length} Foto
-                        </span>
-                        <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-600">
-                          {group.category}
-                        </span>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-[11px] font-bold text-gray-600 mb-1">
+                            Judul Kegiatan *
+                          </label>
+                          <input
+                            type="text"
+                            value={editTitle}
+                            onChange={(e) => setEditTitle(e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-emerald-500 outline-none bg-white"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-bold text-gray-600 mb-1">
+                            Tanggal Kegiatan / Foto
+                          </label>
+                          <input
+                            type="date"
+                            value={editDate}
+                            onChange={(e) => setEditDate(e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none bg-white"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-bold text-gray-600 mb-1">
+                            Kategori
+                          </label>
+                          <select
+                            value={editCategory}
+                            onChange={(e) => setEditCategory(e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none bg-white"
+                          >
+                            <option value="Kegiatan Masjid">
+                              Kegiatan Masjid
+                            </option>
+                            <option value="Kajian & Edukasi">
+                              Kajian &amp; Edukasi
+                            </option>
+                            <option value="Ibadah">Ibadah</option>
+                            <option value="Kegiatan Sosial">
+                              Kegiatan Sosial
+                            </option>
+                            <option value="Lainnya">Lainnya</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-bold text-gray-600 mb-1">
+                            Link Google Drive (Opsional)
+                          </label>
+                          <input
+                            type="url"
+                            value={editLinkGdrive}
+                            onChange={(e) => setEditLinkGdrive(e.target.value)}
+                            placeholder="https://drive.google.com/..."
+                            className="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none bg-white"
+                          />
+                        </div>
                       </div>
-                    )}
 
-                    <div className="flex flex-wrap items-center gap-4 text-xs text-gray-500">
-                      <span className="flex items-center gap-1">
-                        <Calendar className="w-3.5 h-3.5" />
-                        {new Date(group.latestDate).toLocaleDateString("id-ID", {
-                          day: "numeric",
-                          month: "long",
-                          year: "numeric",
-                        })}
-                      </span>
-                      {group.linkGdrive && (
-                        <a
-                          href={group.linkGdrive}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-blue-600 font-semibold hover:underline flex items-center gap-1"
-                        >
-                          <FolderOpen className="w-3.5 h-3.5" />
-                          <span>Link Google Drive</span>
-                          <ExternalLink className="w-3 h-3" />
-                        </a>
+                      <div>
+                        <label className="block text-[11px] font-bold text-gray-600 mb-1">
+                          Tambah Foto Baru ke Kegiatan Ini (Opsional)
+                        </label>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          multiple
+                          onChange={(e) => {
+                            if (e.target.files) {
+                              setEditFiles(Array.from(e.target.files));
+                            }
+                          }}
+                          className="w-full text-xs text-gray-600 bg-white border border-gray-300 rounded-xl p-2 file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-emerald-50 file:text-emerald-700 cursor-pointer"
+                        />
+                      </div>
+
+                      {savingGroup && uploadProgress && (
+                        <div className="text-xs text-emerald-700 font-medium">
+                          Mengunggah foto tambahan ke-{uploadProgress.current}{" "}
+                          dari {uploadProgress.total}...
+                        </div>
                       )}
-                    </div>
-                  </div>
 
-                  {/* Group Actions */}
-                  <div className="flex items-center gap-2 shrink-0">
-                    <button
-                      onClick={() => {
-                        setEditingGroup(group.title);
-                        setNewTitle(group.title);
-                      }}
-                      disabled={savingGroup}
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-gray-700 bg-white border border-gray-200 hover:bg-gray-50 transition-colors cursor-pointer"
-                    >
-                      <Pencil className="w-3.5 h-3.5" />
-                      <span>Edit Judul</span>
-                    </button>
-                    <button
-                      onClick={() => handleDeleteGroup(group)}
-                      disabled={savingGroup}
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-red-600 bg-red-50 hover:bg-red-100 transition-colors cursor-pointer disabled:opacity-50"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                      <span>Hapus Semua</span>
-                    </button>
-                  </div>
+                      <div className="flex items-center justify-end gap-2">
+                        <button
+                          onClick={() => setEditingGroup(null)}
+                          disabled={savingGroup}
+                          className="px-4 py-2 rounded-xl text-xs font-bold text-gray-600 bg-gray-200 hover:bg-gray-300 cursor-pointer"
+                        >
+                          Batal
+                        </button>
+                        <button
+                          onClick={() => handleSaveGroupEdit(group)}
+                          disabled={savingGroup}
+                          className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white bg-emerald-700 hover:bg-emerald-800 cursor-pointer disabled:opacity-50"
+                        >
+                          <Check className="w-3.5 h-3.5" />
+                          <span>
+                            {savingGroup ? "Menyimpan..." : "Simpan Perubahan"}
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                      <div className="space-y-1 flex-1">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <h2 className="text-lg font-bold text-gray-900">
+                            {group.title}
+                          </h2>
+                          <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
+                            {group.photos.length} Foto
+                          </span>
+                          <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-600">
+                            {group.category}
+                          </span>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-4 text-xs text-gray-500">
+                          <span className="flex items-center gap-1">
+                            <Calendar className="w-3.5 h-3.5" />
+                            {new Date(group.eventDate).toLocaleDateString(
+                              "id-ID",
+                              {
+                                day: "numeric",
+                                month: "long",
+                                year: "numeric",
+                              }
+                            )}
+                          </span>
+                          {group.linkGdrive && (
+                            <a
+                              href={group.linkGdrive}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-blue-600 font-semibold hover:underline flex items-center gap-1"
+                            >
+                              <FolderOpen className="w-3.5 h-3.5" />
+                              <span>Link Google Drive</span>
+                              <ExternalLink className="w-3 h-3" />
+                            </a>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Group Actions */}
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          onClick={() => startEditGroup(group)}
+                          disabled={savingGroup}
+                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-gray-700 bg-white border border-gray-200 hover:bg-gray-50 transition-colors cursor-pointer"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                          <span>Edit Kegiatan</span>
+                        </button>
+                        <button
+                          onClick={() => handleDeleteGroup(group)}
+                          disabled={savingGroup}
+                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-red-600 bg-red-50 hover:bg-red-100 transition-colors cursor-pointer disabled:opacity-50"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>Hapus Semua</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* Grid Foto 6 Kolom */}
