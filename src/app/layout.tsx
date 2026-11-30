@@ -32,7 +32,11 @@ export async function generateMetadata(): Promise<Metadata> {
     keywords: [
       "Masjid Arrahman Perumahan Korpri",
       "Masjid Ar-Rahman Perumahan Korpri",
+      "Masjid Jami Arrahman Korpri",
+      "Masjid Jami' Ar-Rahman Korpri",
+      "Masjid Arrahman Korpri Plumbon",
       "Masjid Ar-Rahman Plumbon Cirebon",
+      "DKM Arrahman Plumbon",
       "DKM Ar-Rahman",
       "Jadwal Sholat Plumbon Cirebon",
     ],
