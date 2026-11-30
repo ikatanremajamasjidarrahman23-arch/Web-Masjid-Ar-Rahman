@@ -11,6 +11,8 @@ export const dynamic = "force-dynamic";
 
 export default async function MajelisAdminPage() {
   let majelis: any = null;
+  let galleryPhotos: { id: string; title: string; imageUrl: string }[] = [];
+
   try {
     majelis = await prisma.ukm.findFirst({
       where: {
@@ -21,16 +23,22 @@ export default async function MajelisAdminPage() {
         ],
       },
     });
+
+    // Ambil foto Majelis dari Gallery (grouped by title)
+    galleryPhotos = await prisma.gallery.findMany({
+      where: { category: "Majelis Ta'lim" },
+      orderBy: { createdAt: "desc" },
+      select: { id: true, title: true, imageUrl: true },
+    });
   } catch (error) {
     console.warn("Database not available during MajelisAdminPage load");
   }
 
   return (
-    <MajelisUploadClient 
-      initialPhotos={majelis?.galleryImages || []} 
+    <MajelisUploadClient
+      initialPhotos={galleryPhotos}
       majelisId={majelis?.id || "cmt2ed0j80001kz04hyyhehkw"}
       majelisName={majelis?.namaUkm || "Majelis Ta'lim Jumhuriyah"}
     />
   );
 }
-

@@ -3,7 +3,7 @@
 import { useState, useRef } from "react";
 import axios from "axios";
 import {
-  Camera, UploadCloud, Trash2, CheckCircle2, X, AlertCircle, Image as ImageIcon, RefreshCw
+  Camera, UploadCloud, Trash2, CheckCircle2, X, AlertCircle, Image as ImageIcon, RefreshCw, Edit3, Save
 } from "lucide-react";
 import { compressImage } from "@/utils/imageCompression";
 
@@ -22,6 +22,9 @@ export default function KilasBalikUploadClient({ initialPhotos }: { initialPhoto
   const [uploadProgress, setUploadProgress] = useState<{ current: number; total: number } | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [editingTitle, setEditingTitle] = useState<string | null>(null);
+  const [newTitleValue, setNewTitleValue] = useState<string>("");
+  const [isProcessingGroup, setIsProcessingGroup] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -101,12 +104,56 @@ export default function KilasBalikUploadClient({ initialPhotos }: { initialPhoto
   const handleDeletePhoto = async (id: string) => {
     if (!confirm("Hapus foto ini dari Album Kilas Balik?")) return;
     try {
-      await axios.delete(`/api/admin/gallery/${id}`);
+      await axios.delete(`/api/admin/gallery?id=${id}`);
       setPhotos((prev) => prev.filter((p) => p.id !== id));
     } catch {
       alert("Gagal menghapus foto.");
     }
   };
+
+  const handleDeleteGroup = async (title: string, groupPhotos: KilasBalikPhoto[]) => {
+    if (!confirm(`Hapus semua (${groupPhotos.length} foto) di album "${title}" sekaligus?`)) return;
+    setIsProcessingGroup(title);
+    try {
+      await Promise.all(groupPhotos.map((p) => axios.delete(`/api/admin/gallery?id=${p.id}`)));
+      const deletedIds = new Set(groupPhotos.map((p) => p.id));
+      setPhotos((prev) => prev.filter((p) => !deletedIds.has(p.id)));
+    } catch {
+      alert("Sebagian foto gagal dihapus.");
+    } finally {
+      setIsProcessingGroup(null);
+    }
+  };
+
+  const handleRenameGroup = async (oldTitle: string, groupPhotos: KilasBalikPhoto[]) => {
+    const trimmed = newTitleValue.trim();
+    if (!trimmed || trimmed === oldTitle) {
+      setEditingTitle(null);
+      return;
+    }
+    setIsProcessingGroup(oldTitle);
+    try {
+      await Promise.all(
+        groupPhotos.map((p) => axios.put(`/api/admin/gallery`, { id: p.id, title: trimmed }))
+      );
+      const groupIds = new Set(groupPhotos.map((p) => p.id));
+      setPhotos((prev) =>
+        prev.map((p) => (groupIds.has(p.id) ? { ...p, title: trimmed } : p))
+      );
+      setEditingTitle(null);
+    } catch {
+      alert("Gagal mengubah judul album.");
+    } finally {
+      setIsProcessingGroup(null);
+    }
+  };
+
+  const groupedPhotos = photos.reduce<Record<string, KilasBalikPhoto[]>>((acc, photo) => {
+    const key = photo.title || "Album Kilas Balik";
+    if (!acc[key]) acc[key] = [];
+    acc[key].push(photo);
+    return acc;
+  }, {});
 
   return (
     <div className="space-y-8 max-w-5xl mx-auto">
@@ -234,27 +281,89 @@ export default function KilasBalikUploadClient({ initialPhotos }: { initialPhoto
         </button>
       </form>
 
-      {/* Existing Photos */}
-      <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-gray-100 space-y-4">
+      {/* Existing Photos Grouped by Title */}
+      <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-gray-100 space-y-6">
         <h3 className="text-lg font-bold text-gray-900 flex items-center gap-2">
           <ImageIcon className="w-5 h-5 text-emerald-600" />
-          Foto Album Kilas Balik ({photos.length})
+          Album Kilas Balik ({photos.length} Foto)
         </h3>
         {photos.length === 0 ? (
           <p className="text-sm text-gray-500 italic">Belum ada foto di Album Kilas Balik.</p>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-3">
-            {photos.map((photo) => (
-              <div key={photo.id} className="relative aspect-square rounded-xl overflow-hidden border border-gray-200 group">
-                <img src={photo.imageUrl} alt={photo.title} className="w-full h-full object-cover" />
-                <button
-                  type="button"
-                  onClick={() => handleDeletePhoto(photo.id)}
-                  className="absolute top-1.5 right-1.5 bg-red-600/90 text-white rounded-full p-1.5 opacity-0 group-hover:opacity-100 transition-opacity"
-                  title="Hapus foto"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
+          <div className="space-y-6">
+            {Object.entries(groupedPhotos).map(([title, groupPhotos]) => (
+              <div key={title} className="border border-gray-200 rounded-2xl p-4 sm:p-5 space-y-4 bg-gray-50/50">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  {editingTitle === title ? (
+                    <div className="flex items-center gap-2 flex-1 min-w-[200px]">
+                      <input
+                        type="text"
+                        value={newTitleValue}
+                        onChange={(e) => setNewTitleValue(e.target.value)}
+                        className="flex-1 px-3 py-1.5 text-sm border border-emerald-400 rounded-lg outline-none focus:ring-2 focus:ring-emerald-500 bg-white"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleRenameGroup(title, groupPhotos)}
+                        disabled={isProcessingGroup === title}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700"
+                      >
+                        <Save className="w-3.5 h-3.5" /> Simpan
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditingTitle(null)}
+                        className="px-2.5 py-1.5 rounded-lg bg-gray-200 text-gray-700 text-xs font-semibold hover:bg-gray-300"
+                      >
+                        Batal
+                      </button>
+                    </div>
+                  ) : (
+                    <div>
+                      <h4 className="font-bold text-gray-900 text-base">{title}</h4>
+                      <p className="text-xs text-gray-500">{groupPhotos.length} foto</p>
+                    </div>
+                  )}
+
+                  {editingTitle !== title && (
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingTitle(title);
+                          setNewTitleValue(title);
+                        }}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white border border-gray-200 text-gray-700 text-xs font-semibold hover:bg-gray-100"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" /> Edit Judul
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteGroup(title, groupPhotos)}
+                        disabled={isProcessingGroup === title}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-red-50 border border-red-200 text-red-600 text-xs font-semibold hover:bg-red-100"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" /> Hapus Semua
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 gap-2.5">
+                  {groupPhotos.map((photo) => (
+                    <div key={photo.id} className="relative aspect-square rounded-xl overflow-hidden border border-gray-200 group bg-white">
+                      <img src={photo.imageUrl} alt={photo.title} className="w-full h-full object-cover" />
+                      <button
+                        type="button"
+                        onClick={() => handleDeletePhoto(photo.id)}
+                        className="absolute top-1 right-1 bg-red-600/90 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                        title="Hapus foto ini"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
               </div>
             ))}
           </div>
