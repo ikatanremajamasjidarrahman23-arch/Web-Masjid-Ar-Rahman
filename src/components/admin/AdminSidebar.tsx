@@ -42,7 +42,7 @@ export default function AdminSidebar({
     { name: "Kelembagaan (UKM)", href: "/admin/ukm", icon: Library },
     { name: "Upload Majelis Ta'lim", href: "/admin/majelis", icon: ImagePlus },
     { name: "Selayang Pandang", href: "/admin/selayang-pandang", icon: ImageIcon },
-    { name: "Galeri & PHBI", href: "/admin/gallery", icon: ImageIcon },
+    { name: "Dokumentasi Kegiatan", href: "/admin/gallery", icon: ImageIcon },
     { name: "Dokumentasi PHBI", href: "/admin/phbi", icon: Calendar },
     { name: "Kegiatan IRMAS", href: "/admin/irmas", icon: Users },
     { name: "Agenda Kajian", href: "/admin/kajian", icon: BookOpen },
@@ -54,12 +54,12 @@ export default function AdminSidebar({
   const majelisNavLinks = [
     { name: "Upload Foto Kegiatan", href: "/admin/majelis", icon: ImageIcon },
     { name: "Lihat Web Majelis", href: "/ukm/cmt2ed0j80001kz04hyyhehkw", icon: Globe },
-    { name: "Lihat Galeri Masjid", href: "/galeri", icon: Library },
+    { name: "Lihat Dokumentasi Kegiatan", href: "/galeri", icon: Library },
   ];
 
   const phbiNavLinks = [
     { name: "Upload Dokumentasi PHBI", href: "/admin/phbi", icon: ImageIcon },
-    { name: "Lihat Galeri & PHBI", href: "/galeri", icon: Library },
+    { name: "Lihat Dokumentasi Kegiatan", href: "/galeri", icon: Library },
   ];
 
   const kilasBalikNavLinks = [

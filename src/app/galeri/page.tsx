@@ -4,7 +4,7 @@ import GalleryClient, { GalleryItem } from "./GalleryClient";
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Galeri Dokumentasi - Masjid Jami' Ar-Rahman",
+  title: "Dokumentasi Kegiatan - Masjid Jami' Ar-Rahman",
   description: "Dokumentasi visual terpadu kegiatan ibadah harian serta perayaan Hari Besar Islam (PHBI) di Masjid Jami' Ar-Rahman Cempaka.",
 };
 
@@ -93,7 +93,7 @@ export default async function GalleryPublicPage() {
             Arsip Dokumentasi Terpadu
           </span>
           <h1 className="text-4xl md:text-5xl font-extrabold text-gray-900 tracking-tight">
-            Galeri Masjid &amp; PHBI
+            Dokumentasi Kegiatan
           </h1>
           <p className="mt-3 text-base text-gray-600 max-w-2xl mx-auto leading-relaxed">
             Kumpulan momen berkesan dari berbagai kegiatan ibadah, kajian, sosial, dan Peringatan Hari Besar Islam (PHBI) di Masjid Jami' Ar-Rahman.

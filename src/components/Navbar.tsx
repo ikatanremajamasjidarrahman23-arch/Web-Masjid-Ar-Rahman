@@ -30,7 +30,7 @@ const navLinks: NavItem[] = [
   { id: "profil", name: "Profil", href: "/profil" },
   { id: "kajian", name: "Kajian", href: "/kajian" },
   { id: "buletin", name: "Buletin", href: "/buletin" },
-  { id: "galeri", name: "Galeri", href: "/galeri" },
+  { id: "galeri", name: "Dokumentasi Kegiatan", href: "/galeri" },
   {
     id: "kelembagaan",
     name: "Kelembagaan",
